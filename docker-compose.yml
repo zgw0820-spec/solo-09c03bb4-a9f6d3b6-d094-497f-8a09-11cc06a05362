@@ -1,0 +1,25 @@
+services:
+  retrieval:
+    build: .
+    image: observatory-retrieval:local
+    ports:
+      - "8000:8000"
+    environment:
+      COLD_DIR: /data/cold
+      WORK_DIR: /data/work
+      # 16 MiB quota so the demo can exercise admission, recycling and 507s.
+      WORK_QUOTA_BYTES: "16777216"
+      CHUNK_SIZE_BYTES: "262144"
+      # Slow the copy/stream down so concurrent sharing and mid-download
+      # expiry are observable from the outside.
+      RESTORE_CHUNK_DELAY_MS: "100"
+      DOWNLOAD_CHUNK_DELAY_MS: "200"
+      DEFAULT_TICKET_TTL_SECONDS: "600"
+    volumes:
+      - ./data/cold:/data/cold:ro
+      - ./data/work:/data/work
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
